@@ -1,0 +1,443 @@
+{% extends "base.html" %}
+{% block title %}{{ project.project_id }} — LandGuard{% endblock %}
+{% block page_title %}Project Detail{% endblock %}
+
+{% block content %}
+
+<div class="page-breadcrumb">
+  <a href="{% url 'dashboard:index' %}">Dashboard</a><span>&rsaquo;</span>
+  <a href="{% url 'projects:list' %}">Projects</a><span>&rsaquo;</span>{{ project.project_id }}
+</div>
+
+<!-- Title row -->
+<div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:18px;gap:12px;flex-wrap:wrap;">
+  <div>
+    <h2 style="font-size:17px;font-weight:700;color:#14243A;margin:0 0 4px;">{{ project.project_name }}</h2>
+    <span style="font-family:monospace;font-size:12px;color:#2563EB;font-weight:600;">{{ project.project_id }}</span>
+    &nbsp;
+    <span class="status-badge badge-{{ project.project_status|cut:'_' }}">{{ project.get_project_status_display }}</span>
+    {% if project.is_overdue %}<span class="status-badge badge-delayed" style="margin-left:4px;">Overdue</span>{% endif %}
+  </div>
+  {% if can_manage %}
+  <div style="display:flex;gap:8px;flex-shrink:0;flex-wrap:wrap;">
+    <a href="{% url 'documents:upload_for_project' project.pk %}" class="btn-outline-sm">
+      <i class="bi bi-upload"></i> Upload Doc
+    </a>
+    <a href="{% url 'activity:milestone_add' project.pk %}" class="btn-outline-sm">
+      <i class="bi bi-flag"></i> Add Milestone
+    </a>
+    <a href="{% url 'projects:edit' project.pk %}" class="btn-primary-lg">
+      <i class="bi bi-pencil"></i> Edit
+    </a>
+    <a href="{% url 'projects:delete' project.pk %}" class="btn-outline-sm btn-danger-sm">
+      <i class="bi bi-trash"></i>
+    </a>
+  </div>
+  {% endif %}
+</div>
+
+<!-- Tab navigation -->
+<div class="detail-tabs">
+  <button class="detail-tab active" onclick="showTab('overview', this)">Overview</button>
+  <button class="detail-tab" onclick="showTab('acquisition', this)">Acquisition Info</button>
+  <button class="detail-tab" onclick="showTab('legal', this)">Legal & Approvals</button>
+  <button class="detail-tab" onclick="showTab('milestones', this)">
+    Milestones
+    {% if overdue_milestones %}<span class="tab-badge-warn">{{ overdue_milestones|length }}</span>{% endif %}
+  </button>
+  <button class="detail-tab" onclick="showTab('documents', this)">
+    Documents <span class="tab-count">{{ documents.count }}</span>
+  </button>
+  <button class="detail-tab" onclick="showTab('activity', this)">Activity</button>
+  <button class="detail-tab" onclick="showTab('risk', this)">
+    Predictive Analytics
+    {% if latest_prediction %}
+      <span class="tab-count">{{ latest_prediction.delay_probability|floatformat:0 }}%</span>
+    {% endif %}
+  </button>
+</div>
+
+<!-- ══════════════════ TAB: OVERVIEW ══════════════════ -->
+<div id="tab-overview" class="tab-content">
+
+  <!-- Progress -->
+  <div class="detail-section" style="margin-bottom:16px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <span style="font-size:13px;font-weight:600;color:#14243A;">Overall Progress</span>
+      <span style="font-size:13px;font-weight:700;color:#2563EB;">{{ project.progress_percentage }}%</span>
+    </div>
+    <div style="height:8px;background:#E5E9EE;border-radius:4px;overflow:hidden;">
+      <div style="width:{{ project.progress_percentage }}%;height:100%;background:#2563EB;border-radius:4px;"></div>
+    </div>
+    <div style="font-size:12px;color:#6b7f90;margin-top:6px;">
+      Stage: <strong>{{ project.get_current_stage_display }}</strong>
+      &nbsp;|&nbsp; Expected completion: <strong>{{ project.expected_completion_date|date:"d M Y" }}</strong>
+    </div>
+  </div>
+
+  <div class="detail-grid">
+    <div class="detail-section">
+      <div class="detail-section-title">Identification</div>
+      <div class="detail-row"><span class="detail-key">Project ID</span><span class="detail-val">{{ project.project_id }}</span></div>
+      <div class="detail-row"><span class="detail-key">Category</span><span class="detail-val">{{ project.get_project_category_display }}</span></div>
+      <div class="detail-row"><span class="detail-key">Location</span><span class="detail-val">{{ project.location }}</span></div>
+      <div class="detail-row"><span class="detail-key">Data Source</span><span class="detail-val">{{ project.data_source|default:"—" }}</span></div>
+    </div>
+    <div class="detail-section">
+      <div class="detail-section-title">Land Details</div>
+      <div class="detail-row"><span class="detail-key">Total Area</span><span class="detail-val">{% if project.total_land_area %}{{ project.total_land_area }} acres{% else %}—{% endif %}</span></div>
+      <div class="detail-row"><span class="detail-key">Project Budget</span><span class="detail-val">{% if project.project_budget %}&#8377;{{ project.project_budget }} Cr{% else %}—{% endif %}</span></div>
+      <div class="detail-row"><span class="detail-key">Total Parcels</span><span class="detail-val">{{ project.number_of_land_parcels }}</span></div>
+      <div class="detail-row"><span class="detail-key">Resolved Parcels</span><span class="detail-val">{{ project.resolved_land_parcels }}</span></div>
+      <div class="detail-row"><span class="detail-key">Pending Parcels</span><span class="detail-val">{{ project.pending_land_parcels }}</span></div>
+      <div class="detail-row"><span class="detail-key">Landowners</span><span class="detail-val">{{ project.number_of_landowners }}</span></div>
+      <div class="detail-row"><span class="detail-key">Parcel Resolution</span><span class="detail-val">{{ project.parcel_completion_rate }}%</span></div>
+    </div>
+    <div class="detail-section">
+      <div class="detail-section-title">Timeline</div>
+      <div class="detail-row"><span class="detail-key">Start Date</span><span class="detail-val">{{ project.acquisition_start_date|date:"d M Y" }}</span></div>
+      <div class="detail-row"><span class="detail-key">Expected End</span><span class="detail-val">{{ project.expected_completion_date|date:"d M Y" }}</span></div>
+      <div class="detail-row"><span class="detail-key">Actual End</span><span class="detail-val">{{ project.actual_completion_date|date:"d M Y"|default:"—" }}</span></div>
+      <div class="detail-row"><span class="detail-key">Last Updated</span><span class="detail-val">{{ project.updated_at|date:"d M Y" }}</span></div>
+    </div>
+    <div class="detail-section">
+      <div class="detail-section-title">Data Quality</div>
+      <div class="detail-row"><span class="detail-key">Verification</span><span class="detail-val">{{ project.get_data_verification_status_display }}</span></div>
+      <div class="detail-row"><span class="detail-key">Last Verified</span><span class="detail-val">{{ project.last_verification_date|date:"d M Y"|default:"—" }}</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════ TAB: ACQUISITION ══════════════════ -->
+<div id="tab-acquisition" class="tab-content" style="display:none;">
+  <div class="detail-grid">
+    <div class="detail-section">
+      <div class="detail-section-title">Documentation</div>
+      <div class="detail-row"><span class="detail-key">Documentation Status</span><span class="detail-val">{{ project.get_documentation_status_display }}</span></div>
+    </div>
+    <div class="detail-section">
+      <div class="detail-section-title">Compensation</div>
+      <div class="detail-row"><span class="detail-key">Compensation Status</span><span class="detail-val">{{ project.get_compensation_status_display }}</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════ TAB: LEGAL & APPROVALS ══════════════════ -->
+<div id="tab-legal" class="tab-content" style="display:none;">
+  <div class="detail-grid">
+    <div class="detail-section">
+      <div class="detail-section-title">Legal Status</div>
+      <div class="detail-row"><span class="detail-key">Dispute Status</span><span class="detail-val">{{ project.get_legal_dispute_status_display }}</span></div>
+      <div class="detail-row"><span class="detail-key">Dispute Count</span><span class="detail-val">{{ project.legal_dispute_count }}</span></div>
+    </div>
+    <div class="detail-section">
+      <div class="detail-section-title">Government Approval</div>
+      <div class="detail-row"><span class="detail-key">Status</span><span class="detail-val">{{ project.get_approval_status_display }}</span></div>
+      <div class="detail-row"><span class="detail-key">Submission Date</span><span class="detail-val">{{ project.approval_submission_date|date:"d M Y"|default:"—" }}</span></div>
+      <div class="detail-row"><span class="detail-key">Received Date</span><span class="detail-val">{{ project.approval_received_date|date:"d M Y"|default:"—" }}</span></div>
+    </div>
+    <div class="detail-section">
+      <div class="detail-section-title">Environmental Clearance</div>
+      <div class="detail-row"><span class="detail-key">Status</span><span class="detail-val">{{ project.get_environmental_clearance_status_display }}</span></div>
+      <div class="detail-row"><span class="detail-key">Clearance Date</span><span class="detail-val">{{ project.environmental_clearance_date|date:"d M Y"|default:"—" }}</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════ TAB: MILESTONES ══════════════════ -->
+<div id="tab-milestones" class="tab-content" style="display:none;">
+  {% if can_manage %}
+  <div style="display:flex;justify-content:flex-end;margin-bottom:14px;">
+    <a href="{% url 'activity:milestone_add' project.pk %}" class="btn-primary-lg">
+      <i class="bi bi-plus-lg"></i> Add Milestone
+    </a>
+  </div>
+  {% endif %}
+
+  {% if milestones %}
+  <div class="milestone-timeline">
+    {% for ms in milestones %}
+    <div class="milestone-item {% if ms.is_overdue %}milestone-overdue{% elif ms.status == 'completed' %}milestone-done{% endif %}">
+      <div class="milestone-marker"></div>
+      <div class="milestone-body">
+        <div class="milestone-header">
+          <span class="milestone-title">{{ ms.title }}</span>
+          <span class="ms-badge ms-{{ ms.status }}">{{ ms.get_status_display }}</span>
+          {% if ms.is_overdue %}<span class="ms-badge ms-delayed">Overdue</span>{% endif %}
+        </div>
+        <div class="milestone-meta">
+          {{ ms.get_category_display }}
+          {% if ms.planned_start_date %}&nbsp;|&nbsp; Start: {{ ms.planned_start_date|date:"d M Y" }}{% endif %}
+          {% if ms.planned_completion_date %}&nbsp;|&nbsp; Due: {{ ms.planned_completion_date|date:"d M Y" }}{% endif %}
+          {% if ms.actual_completion_date %}&nbsp;|&nbsp; Completed: {{ ms.actual_completion_date|date:"d M Y" }}{% endif %}
+        </div>
+        {% if ms.description %}<div class="milestone-desc">{{ ms.description }}</div>{% endif %}
+        {% if can_manage %}
+        <div class="milestone-actions">
+          {% if ms.status != 'completed' %}
+          <form method="post" action="{% url 'activity:milestone_complete' ms.pk %}" style="display:inline;">
+            {% csrf_token %}
+            <button type="submit" class="btn-outline-sm" style="color:#15803D;border-color:#BBF7D0;">
+              <i class="bi bi-check2"></i> Complete
+            </button>
+          </form>
+          {% endif %}
+          <a href="{% url 'activity:milestone_edit' ms.pk %}" class="btn-outline-sm"><i class="bi bi-pencil"></i> Edit</a>
+          <a href="{% url 'activity:milestone_delete' ms.pk %}" class="btn-outline-sm btn-danger-sm"><i class="bi bi-trash"></i></a>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <i class="bi bi-flag"></i>
+    <p>No milestones yet.{% if can_manage %} <a href="{% url 'activity:milestone_add' project.pk %}">Add the first milestone</a>.{% endif %}</p>
+  </div>
+  {% endif %}
+</div>
+
+<!-- ══════════════════ TAB: DOCUMENTS ══════════════════ -->
+<div id="tab-documents" class="tab-content" style="display:none;">
+  {% if can_manage %}
+  <div style="display:flex;justify-content:flex-end;margin-bottom:14px;">
+    <a href="{% url 'documents:upload_for_project' project.pk %}" class="btn-primary-lg">
+      <i class="bi bi-upload"></i> Upload Document
+    </a>
+  </div>
+  {% endif %}
+
+  {% if documents %}
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>Title</th>
+        <th>Category</th>
+        <th>Type</th>
+        <th>Size</th>
+        <th>Status</th>
+        <th>Uploaded By</th>
+        <th>Date</th>
+        <th style="text-align:right;">Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for doc in documents %}
+      <tr>
+        <td><a href="{% url 'documents:detail' doc.pk %}" style="color:#2563EB;text-decoration:none;">{{ doc.title }}</a></td>
+        <td>{{ doc.get_category_display }}</td>
+        <td><span style="font-family:monospace;font-size:11px;background:#F5F7FA;padding:2px 6px;border-radius:4px;">{{ doc.file_extension }}</span></td>
+        <td style="font-size:12px;color:#6b7f90;">{{ doc.file_size_kb }} KB</td>
+        <td><span class="doc-status-{{ doc.verification_status }}">{{ doc.get_verification_status_display }}</span></td>
+        <td style="font-size:12px;">{{ doc.uploaded_by.username|default:"—" }}</td>
+        <td style="font-size:12px;">{{ doc.uploaded_at|date:"d M Y" }}</td>
+        <td style="text-align:right;white-space:nowrap;">
+          <a href="{% url 'documents:download' doc.pk %}" class="btn-outline-sm" title="Download"><i class="bi bi-download"></i></a>
+          {% if can_manage %}<a href="{% url 'documents:delete' doc.pk %}" class="btn-outline-sm btn-danger-sm" title="Delete"><i class="bi bi-trash"></i></a>{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty-state">
+    <i class="bi bi-file-earmark-x"></i>
+    <p>No documents uploaded.{% if can_manage %} <a href="{% url 'documents:upload_for_project' project.pk %}">Upload the first document</a>.{% endif %}</p>
+  </div>
+  {% endif %}
+</div>
+
+<!-- ══════════════════ TAB: ACTIVITY ══════════════════ -->
+<div id="tab-activity" class="tab-content" style="display:none;">
+  {% if activity_logs %}
+  <div class="activity-list">
+    {% for log in activity_logs %}
+    <div class="activity-item">
+      <div class="activity-dot"></div>
+      <div class="activity-body">
+        <span class="activity-action">{{ log.get_action_display }}</span>
+        <span class="activity-desc">{{ log.description }}</span>
+        <div class="activity-meta">
+          {{ log.user.username|default:"System" }} &middot; {{ log.timestamp|date:"d M Y, H:i" }}
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <i class="bi bi-clock-history"></i>
+    <p>No activity recorded yet.</p>
+  </div>
+  {% endif %}
+</div>
+
+<!-- ══════════════════ TAB: PREDICTIVE ANALYTICS ══════════════════ -->
+<div id="tab-risk" class="tab-content" style="display:none;">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:10px;">
+    <div>
+      <h3 style="font-size:15px;font-weight:700;color:#14243A;margin:0 0 2px;">Delay Risk Assessment</h3>
+      <span style="font-size:12px;color:#6b7f90;">
+        {% if latest_prediction %}
+          Last predicted: {{ latest_prediction.predicted_at|date:"d M Y, H:i" }} &middot;
+          Model: {{ latest_prediction.model_name }} ({{ latest_prediction.model_version }})
+        {% else %}
+          No risk prediction generated yet for this project.
+        {% endif %}
+      </span>
+    </div>
+    {% if can_manage %}
+    <form method="post" action="{% url 'analytics:predict_project' project.pk %}">
+      {% csrf_token %}
+      <button type="submit" class="btn-primary-lg">
+        <i class="bi bi-cpu"></i> {% if latest_prediction %}Refresh Prediction{% else %}Generate Prediction{% endif %}
+      </button>
+    </form>
+    {% endif %}
+  </div>
+
+  {% if latest_prediction %}
+  <div class="detail-grid" style="margin-bottom:16px;">
+    <!-- Risk Summary Card -->
+    <div class="detail-section">
+      <div class="detail-section-title">Risk Classification &amp; Explanation</div>
+      <div style="display:flex;align-items:center;gap:16px;margin-bottom:12px;">
+        <div style="font-size:28px;font-weight:700;color:#14243A;">
+          {{ latest_prediction.delay_probability|floatformat:1 }}%
+        </div>
+        <div>
+          <span class="status-badge {{ latest_prediction.get_risk_badge_class }}" style="font-size:12px;padding:4px 12px;">
+            {{ latest_prediction.get_risk_category_display }}
+          </span>
+          <div style="font-size:11px;color:#6b7f90;margin-top:4px;">Delay Likelihood</div>
+        </div>
+      </div>
+      <p style="font-size:12.5px;color:#4a5568;margin:0;line-height:1.5;">
+        {{ latest_prediction.summary }}
+      </p>
+    </div>
+
+    <!-- Feature Importance Chart -->
+    <div class="detail-section">
+      <div class="detail-section-title">Model Feature Importance (%)</div>
+      <div style="height:180px;position:relative;">
+        <canvas id="projectFeatureChart"></canvas>
+      </div>
+      <div style="font-size:11px;color:#8fa0b0;margin-top:6px;">
+        Feature importance reflects statistical association in training data, not proof of causation.
+      </div>
+    </div>
+
+    <!-- Project-Specific Contributing Factors -->
+    <div class="detail-section">
+      <div class="detail-section-title">Project-Specific Contributing Factors</div>
+      {% for f in latest_prediction.contributing_factors %}
+      <div class="detail-row" style="align-items:flex-start;gap:10px;">
+        <div>
+          <div style="font-weight:600;color:#14243A;font-size:12.5px;">{{ f.factor }}</div>
+          <div style="font-size:12px;color:#6b7f90;">{{ f.detail }}</div>
+        </div>
+        <span class="status-badge {% if f.severity == 'high' %}badge-delayed{% elif f.severity == 'medium' %}badge-at-risk{% else %}badge-on-track{% endif %}">
+          {{ f.severity|title }}
+        </span>
+      </div>
+      {% empty %}
+      <p style="font-size:12.5px;color:#6b7f90;margin:0;">No major risk factors identified.</p>
+      {% endfor %}
+    </div>
+
+    <!-- Preventive Recommendations -->
+    <div class="detail-section">
+      <div class="detail-section-title">Preventive Recommendations</div>
+      <ul style="margin:0;padding-left:18px;font-size:12.5px;color:#263445;line-height:1.6;">
+        {% for rec in latest_prediction.recommendations %}
+        <li style="margin-bottom:6px;">{{ rec }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+
+  <!-- Prediction History -->
+  {% if prediction_history %}
+  <div class="data-panel">
+    <div class="data-panel-header"><h2>Prediction History</h2></div>
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Timestamp</th>
+          <th>Probability</th>
+          <th>Risk Category</th>
+          <th>Model</th>
+          <th>Generated By</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for h in prediction_history %}
+        <tr>
+          <td style="font-size:12px;">{{ h.predicted_at|date:"d M Y, H:i" }}</td>
+          <td><strong>{{ h.delay_probability|floatformat:1 }}%</strong></td>
+          <td><span class="status-badge {{ h.get_risk_badge_class }}">{{ h.get_risk_category_display }}</span></td>
+          <td style="font-size:12px;">{{ h.model_name }} ({{ h.model_version }})</td>
+          <td style="font-size:12px;">{{ h.predicted_by.username|default:"System" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+
+  {% else %}
+  <div class="empty-state">
+    <i class="bi bi-cpu"></i>
+    <p>No delay risk assessment has been run for this project yet.</p>
+  </div>
+  {% endif %}
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let featureChartInstance = null;
+function renderFeatureChart() {
+  const ctx = document.getElementById('projectFeatureChart');
+  if (!ctx || featureChartInstance) return;
+  const labels = {{ fi_labels_json|safe }};
+  const values = {{ fi_values_json|safe }};
+  if (!labels.length) return;
+  featureChartInstance = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: labels,
+      datasets: [{
+        label: 'Importance (%)',
+        data: values,
+        backgroundColor: '#2563EB',
+        borderRadius: 4,
+      }],
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { beginAtZero: true, grid: { color: '#F0F3F7' }, ticks: { font: { size: 11 } } },
+        y: { grid: { display: false }, ticks: { font: { size: 11 } } },
+      },
+    },
+  });
+}
+
+function showTab(name, btn) {
+  document.querySelectorAll('.tab-content').forEach(el => el.style.display = 'none');
+  document.querySelectorAll('.detail-tab').forEach(el => el.classList.remove('active'));
+  document.getElementById('tab-' + name).style.display = 'block';
+  btn.classList.add('active');
+  if (name === 'risk') {
+    renderFeatureChart();
+  }
+}
+</script>
+{% endblock %}

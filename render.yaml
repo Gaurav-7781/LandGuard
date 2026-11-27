@@ -1,0 +1,26 @@
+databases:
+  - name: landguard-staging-db
+    databaseName: landguard_staging
+    user: landguard_user
+    plan: free
+
+services:
+  - type: web
+    name: landguard-staging
+    runtime: python
+    plan: free
+    buildCommand: "./build.sh"
+    startCommand: "gunicorn config.wsgi --log-file -"
+    envVars:
+      - key: DJANGO_DEBUG
+        value: "False"
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: landguard-staging-db
+          property: connectionString
+      - key: DJANGO_SECURE_SSL_REDIRECT
+        value: "True"
+      - key: DJANGO_SECURE_HSTS_SECONDS
+        value: "31536000"

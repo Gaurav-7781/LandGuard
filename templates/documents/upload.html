@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Upload Document — LandGuard{% endblock %}
+{% block page_title %}Upload Document{% endblock %}
+
+{% block content %}
+<div class="page-breadcrumb">
+  <a href="{% url 'dashboard:index' %}">Dashboard</a><span>&rsaquo;</span>
+  <a href="{% url 'documents:list' %}">Documents</a><span>&rsaquo;</span> Upload
+</div>
+
+<div class="form-panel">
+  {% if messages %}{% for msg in messages %}
+  <div class="alert alert-{{ msg.tags|default:'warning' }} py-2 mb-3" style="font-size:13px;">{{ msg }}</div>
+  {% endfor %}{% endif %}
+
+  <form method="post" enctype="multipart/form-data" novalidate>
+    {% csrf_token %}
+    {% if form.non_field_errors %}
+    <div class="alert alert-danger py-2 mb-3" style="font-size:13px;">{{ form.non_field_errors }}</div>
+    {% endif %}
+
+    <div class="form-section-title">Document Details</div>
+    <div class="row g-3 mb-4">
+      <div class="col-md-6">
+        <label class="form-label fw-medium" style="font-size:13px;">{{ form.project.label }}</label>
+        {{ form.project }}{% if form.project.errors %}<div class="text-danger mt-1" style="font-size:12px;">{{ form.project.errors.0 }}</div>{% endif %}
+      </div>
+      <div class="col-md-6">
+        <label class="form-label fw-medium" style="font-size:13px;">{{ form.category.label }}</label>
+        {{ form.category }}
+      </div>
+      <div class="col-12">
+        <label class="form-label fw-medium" style="font-size:13px;">{{ form.title.label }}</label>
+        {{ form.title }}{% if form.title.errors %}<div class="text-danger mt-1" style="font-size:12px;">{{ form.title.errors.0 }}</div>{% endif %}
+      </div>
+      <div class="col-12">
+        <label class="form-label fw-medium" style="font-size:13px;">{{ form.file.label }}</label>
+        {{ form.file }}
+        {% if form.file.errors %}<div class="text-danger mt-1" style="font-size:12px;">{{ form.file.errors.0 }}</div>{% endif %}
+        <div style="font-size:11px;color:#6b7f90;margin-top:4px;">
+          Allowed: PDF, DOC, DOCX, XLS, XLSX, JPG, PNG, TXT, CSV, ZIP &mdash; Max 20 MB
+        </div>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label fw-medium" style="font-size:13px;">{{ form.verification_status.label }}</label>
+        {{ form.verification_status }}
+      </div>
+      <div class="col-12">
+        <label class="form-label fw-medium" style="font-size:13px;">{{ form.description.label }}</label>
+        {{ form.description }}
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn-primary-lg"><i class="bi bi-upload"></i> Upload Document</button>
+      <a href="{% url 'documents:list' %}" class="btn-outline-sm" style="padding:8px 16px;">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

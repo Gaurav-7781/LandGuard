@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% block title %}{{ form_title }} — LandGuard{% endblock %}
+{% block page_title %}{{ form_title }}{% endblock %}
+
+{% block content %}
+<div class="page-breadcrumb">
+  <a href="{% url 'dashboard:index' %}">Dashboard</a><span>&rsaquo;</span>
+  <a href="{% url 'projects:list' %}">Projects</a><span>&rsaquo;</span> {{ form_title }}
+</div>
+
+<div class="form-panel">
+  {% if messages %}{% for msg in messages %}
+  <div class="alert alert-{{ msg.tags|default:'warning' }} py-2 mb-4" style="font-size:13px;">{{ msg }}</div>
+  {% endfor %}{% endif %}
+
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% if form.non_field_errors %}
+    <div class="alert alert-danger py-2 mb-3" style="font-size:13px;">{{ form.non_field_errors }}</div>
+    {% endif %}
+
+    <!-- Section 1: Identification -->
+    <div class="form-section-title">Project Identification</div>
+    <div class="row g-3 mb-4">
+      <div class="col-md-4">
+        <label class="form-label fw-medium" style="font-size:13px;">{{ form.project_id.label }}</label>
+        {{ form.project_id }}{% if form.project_id.errors %}<div class="text-danger mt-1" style="font-size:12px;">{{ form.project_id.errors.0 }}</div>{% endif %}
+      </div>
+      <div class="col-md-8">
+        <label class="form-label fw-medium" style="font-size:13px;">{{ form.project_name.label }}</label>
+        {{ form.project_name }}{% if form.project_name.errors %}<div class="text-danger mt-1" style="font-size:12px;">{{ form.project_name.errors.0 }}</div>{% endif %}
+      </div>
+      <div class="col-md-6">
+        <label class="form-label fw-medium" style="font-size:13px;">{{ form.location.label }}</label>
+        {{ form.location }}
+      </div>
+      <div class="col-md-6">
+        <label class="form-label fw-medium" style="font-size:13px;">{{ form.project_category.label }}</label>
+        {{ form.project_category }}
+      </div>
+    </div>
+
+    <!-- Section 2: Land Details -->
+    <div class="form-section-title">Land Details</div>
+    <div class="row g-3 mb-4">
+      <div class="col-md-3">
+        <label class="form-label fw-medium" style="font-size:13px;">{{ form.total_land_area.label }}</label>
+        {{ form.total_land_area }}
+      </div>
+      <div class="col-md-3">
+        <label class="form-label fw-medium" style="font-size:13px;">{{ form.project_budget.label }}</label>
+        {{ form.project_budget }}
+      </div>
+      <div class="col-md-3">
+        <label class="form-label fw-medium" style="font-size:13px;">{{ form.number_of_land_parcels.label }}</label>
+        {{ form.number_of_land_parcels }}
+      </div>
+      <div class="col-md-3">
+        <label class="form-label fw-medium" style="font-size:13px;">{{ form.number_of_landowners.label }}</label>
+        {{ form.number_of_landowners }}
+      </div>
+      <div class="col-md-4">
+        <label class="form-label fw-medium" style="font-size:13px;">{{ form.resolved_land_parcels.label }}</label>
+        {{ form.resolved_land_parcels }}
+      </div>
+      <div class="col-md-4">
+        <label class="form-label fw-medium" style="font-size:13px;">{{ form.pending_land_parcels.label }}</label>
+        {{ form.pending_land_parcels }}
+      </div>
+      <div class="col-md-4">
+        <label class="form-label fw-medium" style="font-size:13px;">{{ form.legal_dispute_count.label }}</label>
+        {{ form.legal_dispute_count }}
+      </div>
+    </div>
+
+    <!-- Section 3: Timeline -->
+    <div class="form-section-title">Timeline</div>
+    <div class="row g-3 mb-4">
+      <div class="col-md-4">
+        <label class="form-label fw-medium" style="font-size:13px;">{{ form.acquisition_start_date.label }}</label>
+        {{ form.acquisition_start_date }}{% if form.acquisition_start_date.errors %}<div class="text-danger mt-1" style="font-size:12px;">{{ form.acquisition_start_date.errors.0 }}</div>{% endif %}
+      </div>
+      <div class="col-md-4">
+        <label class="form-label fw-medium" style="font-size:13px;">{{ form.expected_completion_date.label }}</label>
+        {{ form.expected_completion_date }}
+      </div>
+      <div class="col-md-4">
+        <label class="form-label fw-medium" style="font-size:13px;">{{ form.actual_completion_date.label }}</label>
+        {{ form.actual_completion_date }}
+      </div>
+      <div class="col-md-4">
+        <label class="form-label fw-medium" style="font-size:13px;">{{ form.approval_submission_date.label }}</label>
+        {{ form.approval_submission_date }}
+      </div>
+      <div class="col-md-4">
+        <label class="form-label fw-medium" style="font-size:13px;">{{ form.approval_received_date.label }}</label>
+        {{ form.approval_received_date }}
+      </div>
+      <div class="col-md-4">
+        <label class="form-label fw-medium" style="font-size:13px;">{{ form.environmental_clearance_date.label }}</label>
+        {{ form.environmental_clearance_date }}
+      </div>
+    </div>
+
+    <!-- Section 4: Status -->
+    <div class="form-section-title">Status & Progress</div>
+    <div class="row g-3 mb-4">
+      <div class="col-md-3"><label class="form-label fw-medium" style="font-size:13px;">{{ form.current_stage.label }}</label>{{ form.current_stage }}</div>
+      <div class="col-md-3"><label class="form-label fw-medium" style="font-size:13px;">{{ form.project_status.label }}</label>{{ form.project_status }}</div>
+      <div class="col-md-3"><label class="form-label fw-medium" style="font-size:13px;">{{ form.documentation_status.label }}</label>{{ form.documentation_status }}</div>
+      <div class="col-md-3"><label class="form-label fw-medium" style="font-size:13px;">{{ form.progress_percentage.label }}</label>{{ form.progress_percentage }}</div>
+    </div>
+
+    <!-- Section 5: Legal & Approvals -->
+    <div class="form-section-title">Legal & Approvals</div>
+    <div class="row g-3 mb-4">
+      <div class="col-md-4"><label class="form-label fw-medium" style="font-size:13px;">{{ form.legal_dispute_status.label }}</label>{{ form.legal_dispute_status }}</div>
+      <div class="col-md-4"><label class="form-label fw-medium" style="font-size:13px;">{{ form.compensation_status.label }}</label>{{ form.compensation_status }}</div>
+      <div class="col-md-4"><label class="form-label fw-medium" style="font-size:13px;">{{ form.approval_status.label }}</label>{{ form.approval_status }}</div>
+      <div class="col-md-6"><label class="form-label fw-medium" style="font-size:13px;">{{ form.environmental_clearance_status.label }}</label>{{ form.environmental_clearance_status }}</div>
+    </div>
+
+    <!-- Section 6: Data Quality -->
+    <div class="form-section-title">Data Quality</div>
+    <div class="row g-3 mb-4">
+      <div class="col-md-4"><label class="form-label fw-medium" style="font-size:13px;">{{ form.data_verification_status.label }}</label>{{ form.data_verification_status }}</div>
+      <div class="col-md-4"><label class="form-label fw-medium" style="font-size:13px;">{{ form.last_verification_date.label }}</label>{{ form.last_verification_date }}</div>
+      <div class="col-md-4"><label class="form-label fw-medium" style="font-size:13px;">{{ form.data_source.label }}</label>{{ form.data_source }}</div>
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn-primary-lg"><i class="bi bi-check-lg"></i> {{ submit_label }}</button>
+      <a href="{% url 'projects:list' %}" class="btn-outline-sm" style="padding:8px 16px;">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% block title %}Projects — LandGuard{% endblock %}
+{% block page_title %}Projects{% endblock %}
+
+{% block content %}
+
+<div class="page-breadcrumb">
+  <a href="{% url 'dashboard:index' %}">Dashboard</a>
+  <span>&rsaquo;</span> Projects
+</div>
+
+<!-- Toolbar -->
+<form method="get" class="page-toolbar" id="filter-form">
+  <div class="toolbar-left">
+    <input type="text" name="q" value="{{ query }}" placeholder="Search ID, name, location…"
+           class="filter-input" style="width:220px;" />
+    <input type="text" name="location" value="{{ location_filter }}" placeholder="Location…"
+           class="filter-input" style="width:150px;" />
+    <select name="status" class="filter-input" onchange="document.getElementById('filter-form').submit()">
+      <option value="">All Statuses</option>
+      {% for val, label in status_choices %}
+      <option value="{{ val }}" {% if status_filter == val %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    <select name="stage" class="filter-input" onchange="document.getElementById('filter-form').submit()">
+      <option value="">All Stages</option>
+      {% for val, label in stage_choices %}
+      <option value="{{ val }}" {% if stage_filter == val %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    <select name="category" class="filter-input" onchange="document.getElementById('filter-form').submit()">
+      <option value="">All Categories</option>
+      {% for val, label in category_choices %}
+      <option value="{{ val }}" {% if category_filter == val %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    <!-- Sort -->
+    <select name="sort" class="filter-input" onchange="document.getElementById('filter-form').submit()">
+      <option value="-created_at" {% if sort == '-created_at' %}selected{% endif %}>Newest First</option>
+      <option value="created_at" {% if sort == 'created_at' %}selected{% endif %}>Oldest First</option>
+      <option value="project_id" {% if sort == 'project_id' %}selected{% endif %}>Project ID A-Z</option>
+      <option value="-project_id" {% if sort == '-project_id' %}selected{% endif %}>Project ID Z-A</option>
+      <option value="project_name" {% if sort == 'project_name' %}selected{% endif %}>Name A-Z</option>
+      <option value="-progress_percentage" {% if sort == '-progress_percentage' %}selected{% endif %}>Progress High-Low</option>
+    </select>
+    <button type="submit" class="btn-outline-sm"><i class="bi bi-funnel"></i> Filter</button>
+    {% if query or status_filter or stage_filter or location_filter or category_filter %}
+    <a href="{% url 'projects:list' %}" class="btn-outline-sm"><i class="bi bi-x"></i> Clear</a>
+    {% endif %}
+  </div>
+  {% if can_manage %}
+  <a href="{% url 'projects:add' %}" class="btn-primary-lg">
+    <i class="bi bi-plus-lg"></i> Add Project
+  </a>
+  {% endif %}
+</form>
+
+<div style="font-size:12.5px;color:#6b7f90;margin-bottom:14px;">
+  Showing {{ total_count }} project{{ total_count|pluralize }}
+  {% if query %} matching "<strong>{{ query }}</strong>"{% endif %}
+</div>
+
+<div class="data-panel">
+  {% if projects %}
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>Project ID</th>
+        <th>Project Name</th>
+        <th>Location</th>
+        <th>Category</th>
+        <th>Stage</th>
+        <th>Status</th>
+        <th>Progress</th>
+        <th>Start Date</th>
+        {% if can_manage %}<th style="text-align:right;">Actions</th>{% endif %}
+      </tr>
+    </thead>
+    <tbody>
+      {% for proj in projects %}
+      <tr>
+        <td class="project-id-cell">
+          <a href="{% url 'projects:detail' proj.pk %}" style="text-decoration:none;color:#2563EB;">{{ proj.project_id }}</a>
+        </td>
+        <td class="project-name-cell">{{ proj.project_name }}</td>
+        <td>{{ proj.location }}</td>
+        <td>{{ proj.get_project_category_display }}</td>
+        <td>{{ proj.get_current_stage_display }}</td>
+        <td>
+          <span class="status-badge badge-{{ proj.project_status|cut:'_' }}">
+            {{ proj.get_project_status_display }}
+          </span>
+        </td>
+        <td>
+          <div style="display:flex;align-items:center;gap:7px;">
+            <div class="progress-mini"><div class="progress-mini-bar" style="width:{{ proj.progress_percentage }}%;"></div></div>
+            <span style="font-size:11px;color:#6b7f90;">{{ proj.progress_percentage }}%</span>
+          </div>
+        </td>
+        <td>{{ proj.acquisition_start_date|date:"d M Y" }}</td>
+        {% if can_manage %}
+        <td style="text-align:right;white-space:nowrap;">
+          <a href="{% url 'projects:edit' proj.pk %}" class="btn-outline-sm" title="Edit"><i class="bi bi-pencil"></i></a>
+          <a href="{% url 'projects:delete' proj.pk %}" class="btn-outline-sm btn-danger-sm" title="Delete"><i class="bi bi-trash"></i></a>
+        </td>
+        {% endif %}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty-state">
+    <i class="bi bi-folder-x"></i>
+    <p>
+      {% if query or status_filter or stage_filter %}
+        No projects match your filters. <a href="{% url 'projects:list' %}">Clear filters</a>
+      {% else %}
+        No projects yet.{% if can_manage %} <a href="{% url 'projects:add' %}">Add your first project</a>.{% endif %}
+      {% endif %}
+    </p>
+  </div>
+  {% endif %}
+</div>
+
+<!-- Pagination -->
+{% if page_obj.has_other_pages %}
+<div class="pagination-row">
+  {% if page_obj.has_previous %}
+  <a href="?{% if query %}q={{ query }}&{% endif %}{% if status_filter %}status={{ status_filter }}&{% endif %}{% if stage_filter %}stage={{ stage_filter }}&{% endif %}page={{ page_obj.previous_page_number }}" class="btn-outline-sm">
+    <i class="bi bi-chevron-left"></i> Prev
+  </a>
+  {% endif %}
+  <span class="pagination-info">
+    Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+  </span>
+  {% if page_obj.has_next %}
+  <a href="?{% if query %}q={{ query }}&{% endif %}{% if status_filter %}status={{ status_filter }}&{% endif %}{% if stage_filter %}stage={{ stage_filter }}&{% endif %}page={{ page_obj.next_page_number }}" class="btn-outline-sm">
+    Next <i class="bi bi-chevron-right"></i>
+  </a>
+  {% endif %}
+</div>
+{% endif %}
+
+{% endblock %}

@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Delete Milestone — LandGuard{% endblock %}
+{% block page_title %}Delete Milestone{% endblock %}
+
+{% block content %}
+<div class="confirm-panel">
+  <div style="display:flex;align-items:center;gap:12px;margin-bottom:18px;">
+    <div style="width:40px;height:40px;background:#FEF2F2;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#DC2626;font-size:20px;flex-shrink:0;">
+      <i class="bi bi-exclamation-triangle"></i>
+    </div>
+    <div>
+      <h2 style="font-size:16px;font-weight:700;color:#14243A;margin:0 0 2px;">Delete Milestone</h2>
+      <p style="font-size:13px;color:#6b7f90;margin:0;">This action cannot be undone.</p>
+    </div>
+  </div>
+  <div style="background:#F8FAFC;border:1px solid #E5E9EE;border-radius:6px;padding:14px 16px;margin-bottom:20px;">
+    <div style="font-size:14px;font-weight:600;color:#14243A;">{{ milestone.title }}</div>
+    <div style="font-size:12px;color:#6b7f90;">{{ project.project_id }} &mdash; {{ milestone.get_category_display }}</div>
+  </div>
+  <form method="post">
+    {% csrf_token %}
+    <div style="display:flex;gap:10px;">
+      <button type="submit" style="background:#DC2626;color:#fff;border:none;padding:8px 18px;border-radius:6px;font-size:13px;font-weight:600;cursor:pointer;">
+        <i class="bi bi-trash"></i> Delete
+      </button>
+      <a href="{% url 'projects:detail' project.pk %}" class="btn-outline-sm" style="padding:8px 16px;">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

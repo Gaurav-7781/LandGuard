@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}Documents — LandGuard{% endblock %}
+{% block page_title %}Documents{% endblock %}
+
+{% block content %}
+<div class="page-breadcrumb">
+  <a href="{% url 'dashboard:index' %}">Dashboard</a><span>&rsaquo;</span> Documents
+</div>
+
+<form method="get" class="page-toolbar" id="doc-filter-form">
+  <div class="toolbar-left">
+    <input type="text" name="q" value="{{ query }}" placeholder="Search title or project…" class="filter-input" style="width:220px;" />
+    <select name="category" class="filter-input" onchange="document.getElementById('doc-filter-form').submit()">
+      <option value="">All Categories</option>
+      {% for val, label in category_choices %}
+      <option value="{{ val }}" {% if category_filter == val %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    <select name="project" class="filter-input" onchange="document.getElementById('doc-filter-form').submit()">
+      <option value="">All Projects</option>
+      {% for proj in projects %}
+      <option value="{{ proj.pk }}" {% if project_filter == proj.pk|stringformat:'s' %}selected{% endif %}>{{ proj.project_id }}</option>
+      {% endfor %}
+    </select>
+    <button type="submit" class="btn-outline-sm"><i class="bi bi-funnel"></i> Filter</button>
+    {% if query or category_filter or project_filter %}
+    <a href="{% url 'documents:list' %}" class="btn-outline-sm"><i class="bi bi-x"></i> Clear</a>
+    {% endif %}
+  </div>
+  <a href="{% url 'documents:upload' %}" class="btn-primary-lg">
+    <i class="bi bi-upload"></i> Upload Document
+  </a>
+</form>
+
+<div style="font-size:12.5px;color:#6b7f90;margin-bottom:14px;">{{ total_count }} document{{ total_count|pluralize }} found</div>
+
+<div class="data-panel">
+  {% if documents %}
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>Title</th>
+        <th>Project</th>
+        <th>Category</th>
+        <th>Type</th>
+        <th>Size</th>
+        <th>Status</th>
+        <th>Uploaded</th>
+        <th style="text-align:right;">Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for doc in documents %}
+      <tr>
+        <td><a href="{% url 'documents:detail' doc.pk %}" style="color:#2563EB;text-decoration:none;">{{ doc.title }}</a></td>
+        <td><a href="{% url 'projects:detail' doc.project.pk %}" style="font-family:monospace;font-size:12px;color:#2563EB;">{{ doc.project.project_id }}</a></td>
+        <td>{{ doc.get_category_display }}</td>
+        <td><span style="font-family:monospace;font-size:11px;background:#F5F7FA;padding:2px 6px;border-radius:4px;">{{ doc.file_extension }}</span></td>
+        <td style="font-size:12px;color:#6b7f90;">{{ doc.file_size_kb }} KB</td>
+        <td><span class="doc-status-{{ doc.verification_status }}">{{ doc.get_verification_status_display }}</span></td>
+        <td style="font-size:12px;">{{ doc.uploaded_at|date:"d M Y" }}</td>
+        <td style="text-align:right;white-space:nowrap;">
+          <a href="{% url 'documents:download' doc.pk %}" class="btn-outline-sm" title="Download"><i class="bi bi-download"></i></a>
+          <a href="{% url 'documents:delete' doc.pk %}" class="btn-outline-sm btn-danger-sm" title="Delete"><i class="bi bi-trash"></i></a>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty-state">
+    <i class="bi bi-file-earmark-x"></i>
+    <p>No documents found. <a href="{% url 'documents:upload' %}">Upload a document</a>.</p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

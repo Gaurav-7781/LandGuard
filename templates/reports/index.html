@@ -1,0 +1,183 @@
+{% extends "base.html" %}
+{% block title %}Reports — LandGuard{% endblock %}
+{% block page_title %}Reports &amp; Exports{% endblock %}
+
+{% block content %}
+
+<div class="page-breadcrumb">
+  <a href="{% url 'dashboard:index' %}">Dashboard</a><span>&rsaquo;</span> Reports
+</div>
+
+<!-- ── Report Selection & Filter Panel ───────────────────── -->
+<div class="detail-section" style="margin-bottom:20px;">
+  <div class="detail-section-title">Report Configuration &amp; Filters</div>
+  <form method="get" id="report-filter-form">
+    <div class="row g-3 align-items-end">
+      <div class="col-md-4">
+        <label class="form-label fw-medium" style="font-size:12px;">Report Type</label>
+        <select name="report_type" class="form-select form-select-sm" onchange="document.getElementById('report-filter-form').submit()">
+          {% for val, label in report_types %}
+          <option value="{{ val }}" {% if filters.report_type == val %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label fw-medium" style="font-size:12px;">Location</label>
+        <input type="text" name="location" value="{{ filters.location }}" placeholder="District / City…" class="form-control form-control-sm" />
+      </div>
+      <div class="col-md-2">
+        <label class="form-label fw-medium" style="font-size:12px;">Project Status</label>
+        <select name="status" class="form-select form-select-sm">
+          <option value="">All Statuses</option>
+          {% for val, label in status_choices %}
+          <option value="{{ val }}" {% if filters.status == val %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label fw-medium" style="font-size:12px;">Category</label>
+        <select name="category" class="form-select form-select-sm">
+          <option value="">All Categories</option>
+          {% for val, label in category_choices %}
+          <option value="{{ val }}" {% if filters.category == val %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label fw-medium" style="font-size:12px;">Stage</label>
+        <select name="stage" class="form-select form-select-sm">
+          <option value="">All Stages</option>
+          {% for val, label in stage_choices %}
+          <option value="{{ val }}" {% if filters.stage == val %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label fw-medium" style="font-size:12px;">Risk Category</label>
+        <select name="risk" class="form-select form-select-sm">
+          <option value="">All Risks</option>
+          {% for val, label in risk_choices %}
+          <option value="{{ val }}" {% if filters.risk == val %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+          <option value="unassessed" {% if filters.risk == 'unassessed' %}selected{% endif %}>Not Assessed</option>
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label fw-medium" style="font-size:12px;">Start Date From</label>
+        <input type="date" name="date_from" value="{{ filters.date_from_str }}" class="form-control form-control-sm" />
+      </div>
+      <div class="col-md-2">
+        <label class="form-label fw-medium" style="font-size:12px;">Start Date To</label>
+        <input type="date" name="date_to" value="{{ filters.date_to_str }}" class="form-control form-control-sm" />
+      </div>
+      {% if filters.report_type == 'predictive_risk' %}
+      <div class="col-md-3">
+        <div class="form-check" style="margin-bottom:4px;">
+          <input class="form-check-input" type="checkbox" name="history" value="1" id="chkHistory" {% if filters.include_history %}checked{% endif %} />
+          <label class="form-check-label" for="chkHistory" style="font-size:12px;">Include full prediction history</label>
+        </div>
+      </div>
+      {% endif %}
+      <div class="col-md-3 d-flex gap-2">
+        <button type="submit" class="btn-primary-lg" style="padding:6px 14px;font-size:12.5px;">
+          <i class="bi bi-funnel"></i> Apply
+        </button>
+        <a href="{% url 'reports:index' %}?report_type={{ filters.report_type }}" class="btn-outline-sm">Clear</a>
+      </div>
+    </div>
+  </form>
+</div>
+
+<!-- ── Export Bar ────────────────────────────────────────── -->
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;flex-wrap:wrap;gap:10px;">
+  <div>
+    <h2 style="font-size:16px;font-weight:700;color:#14243A;margin:0 0 2px;">{{ report.title }}</h2>
+    <div style="font-size:12px;color:#6b7f90;">
+      Generated {{ report.generated_at|date:"d M Y, H:i" }} &middot; {{ report.filters_summary }}
+    </div>
+  </div>
+  <div style="display:flex;gap:8px;">
+    <a href="{% url 'reports:export_csv' %}?{{ query_string }}" class="btn-outline-sm" style="padding:7px 14px;">
+      <i class="bi bi-filetype-csv"></i> Export CSV
+    </a>
+    <a href="{% url 'reports:export_pdf' %}?{{ query_string }}" class="btn-primary-lg" style="padding:7px 14px;">
+      <i class="bi bi-filetype-pdf"></i> Export PDF
+    </a>
+  </div>
+</div>
+
+<!-- ── Summary Cards ─────────────────────────────────────── -->
+{% if report.summary_cards %}
+<div class="summary-cards">
+  {% for card in report.summary_cards %}
+  <div class="summary-card">
+    <div class="card-icon-wrap blue"><i class="bi bi-bar-chart-line"></i></div>
+    <div class="card-body-text">
+      <div class="card-value">{{ card.value }}</div>
+      <div class="card-label">{{ card.label }}</div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<!-- ── Report Preview Table ──────────────────────────────── -->
+<div class="data-panel">
+  <div class="data-panel-header">
+    <h2>Report Preview ({{ report.rows|length }} row{{ report.rows|length|pluralize }})</h2>
+  </div>
+  {% if report.rows %}
+  <div style="overflow-x:auto;">
+    <table class="data-table">
+      <thead>
+        <tr>
+          {% for col in report.columns %}
+          <th>{{ col }}</th>
+          {% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in report.rows %}
+        <tr>
+          {% for cell in row %}
+          <td>{{ cell }}</td>
+          {% endfor %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <i class="bi bi-file-earmark-x"></i>
+    <p>No records match the selected report criteria.</p>
+  </div>
+  {% endif %}
+</div>
+
+<!-- ── Extra Sections (e.g. Document Categories) ─────────── -->
+{% for sec in report.extra_sections %}
+<div class="data-panel">
+  <div class="data-panel-header"><h2>{{ sec.title }}</h2></div>
+  <table class="data-table">
+    <thead>
+      <tr>{% for col in sec.columns %}<th>{{ col }}</th>{% endfor %}</tr>
+    </thead>
+    <tbody>
+      {% for row in sec.rows %}
+      <tr>{% for cell in row %}<td>{{ cell }}</td>{% endfor %}</tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endfor %}
+
+{% if report.notes %}
+<div class="detail-section" style="background:#F8FAFC;">
+  {% for note in report.notes %}
+  <div style="font-size:12px;color:#4a5568;margin-bottom:4px;"><strong>Note:</strong> {{ note }}</div>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% endblock %}

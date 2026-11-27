@@ -1,0 +1,192 @@
+{
+  "model_version": "v1.0.0-phase3",
+  "selected_model_key": "logistic_regression",
+  "selected_model_name": "Logistic Regression",
+  "trained_at": "2026-11-25T09:09:34.478106+00:00",
+  "random_seed": 42,
+  "train_size": 800,
+  "test_size": 200,
+  "positive_rate_train": 0.5038,
+  "positive_rate_test": 0.505,
+  "features": [
+    "project_budget",
+    "planned_duration_days",
+    "total_land_area",
+    "number_of_landowners",
+    "number_of_land_parcels",
+    "resolved_land_parcels",
+    "pending_land_parcels",
+    "pending_parcel_ratio",
+    "legal_dispute_count",
+    "progress_percentage",
+    "approval_submitted",
+    "project_category",
+    "current_stage",
+    "documentation_status",
+    "legal_dispute_status",
+    "compensation_status",
+    "approval_status",
+    "environmental_clearance_status"
+  ],
+  "numeric_features": [
+    "project_budget",
+    "planned_duration_days",
+    "total_land_area",
+    "number_of_landowners",
+    "number_of_land_parcels",
+    "resolved_land_parcels",
+    "pending_land_parcels",
+    "pending_parcel_ratio",
+    "legal_dispute_count",
+    "progress_percentage",
+    "approval_submitted"
+  ],
+  "categorical_features": [
+    "project_category",
+    "current_stage",
+    "documentation_status",
+    "legal_dispute_status",
+    "compensation_status",
+    "approval_status",
+    "environmental_clearance_status"
+  ],
+  "target": "delayed",
+  "source_info": {
+    "source_type": "synthetic_academic",
+    "real_records": 0,
+    "synthetic_records": 1000,
+    "dataset_path": "C:\\Users\\User\\Downloads\\SEM7\\LandGuard\\analytics\\data\\synthetic_projects.csv",
+    "note": "Real historical records with actual completion dates (0) are below threshold (100). Using a clearly labeled synthetic academic dataset (1000 records, seed=42)."
+  },
+  "evaluations": {
+    "logistic_regression": {
+      "accuracy": 0.745,
+      "precision": 0.7451,
+      "recall": 0.7525,
+      "f1_score": 0.7488,
+      "roc_auc": 0.8049,
+      "confusion_matrix": [
+        [
+          73,
+          26
+        ],
+        [
+          25,
+          76
+        ]
+      ],
+      "display_name": "Logistic Regression"
+    },
+    "random_forest": {
+      "accuracy": 0.745,
+      "precision": 0.75,
+      "recall": 0.7426,
+      "f1_score": 0.7463,
+      "roc_auc": 0.781,
+      "confusion_matrix": [
+        [
+          74,
+          25
+        ],
+        [
+          26,
+          75
+        ]
+      ],
+      "display_name": "Random Forest Classifier"
+    }
+  },
+  "feature_importance": [
+    {
+      "feature": "legal_dispute_status",
+      "label": "Legal Dispute Status",
+      "importance": 15.9
+    },
+    {
+      "feature": "current_stage",
+      "label": "Current Stage",
+      "importance": 14.26
+    },
+    {
+      "feature": "compensation_status",
+      "label": "Compensation Status",
+      "importance": 14.1
+    },
+    {
+      "feature": "environmental_clearance_status",
+      "label": "Environmental Clearance Status",
+      "importance": 13.4
+    },
+    {
+      "feature": "documentation_status",
+      "label": "Documentation Status",
+      "importance": 10.92
+    },
+    {
+      "feature": "project_category",
+      "label": "Project Category",
+      "importance": 10.2
+    },
+    {
+      "feature": "approval_status",
+      "label": "Government Approval Status",
+      "importance": 9.24
+    },
+    {
+      "feature": "legal_dispute_count",
+      "label": "Legal Dispute Count",
+      "importance": 3.14
+    },
+    {
+      "feature": "approval_submitted",
+      "label": "Approval Submitted",
+      "importance": 2.42
+    },
+    {
+      "feature": "number_of_landowners",
+      "label": "Number of Landowners",
+      "importance": 1.4
+    },
+    {
+      "feature": "pending_parcel_ratio",
+      "label": "Pending Parcel Ratio",
+      "importance": 1.39
+    },
+    {
+      "feature": "planned_duration_days",
+      "label": "Planned Duration (Days)",
+      "importance": 1.15
+    },
+    {
+      "feature": "pending_land_parcels",
+      "label": "Pending Land Parcels",
+      "importance": 0.72
+    },
+    {
+      "feature": "project_budget",
+      "label": "Project Budget (Cr INR)",
+      "importance": 0.64
+    },
+    {
+      "feature": "total_land_area",
+      "label": "Total Land Area (Acres)",
+      "importance": 0.39
+    },
+    {
+      "feature": "number_of_land_parcels",
+      "label": "Total Land Parcels",
+      "importance": 0.38
+    },
+    {
+      "feature": "resolved_land_parcels",
+      "label": "Resolved Land Parcels",
+      "importance": 0.21
+    },
+    {
+      "feature": "progress_percentage",
+      "label": "Progress Percentage",
+      "importance": 0.14
+    }
+  ],
+  "selection_criterion": "Selected by highest F1-score (with ROC-AUC tiebreaker) to balance precision and recall under class imbalance."
+}

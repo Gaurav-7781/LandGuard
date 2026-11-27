@@ -1,0 +1,235 @@
+{% extends "base.html" %}
+{% block title %}Risk Analysis — LandGuard{% endblock %}
+{% block page_title %}Risk Analysis &amp; Predictive Analytics{% endblock %}
+
+{% block content %}
+
+<div class="page-breadcrumb">
+  <a href="{% url 'dashboard:index' %}">Dashboard</a><span>&rsaquo;</span> Risk Analysis
+</div>
+
+<!-- ── Summary cards ─────────────────────────────────────── -->
+<div class="summary-cards">
+  <div class="summary-card">
+    <div class="card-icon-wrap red"><i class="bi bi-exclamation-octagon"></i></div>
+    <div class="card-body-text">
+      <div class="card-value">{{ high_count }}</div>
+      <div class="card-label">High Risk (&ge; 65%)</div>
+    </div>
+  </div>
+  <div class="summary-card">
+    <div class="card-icon-wrap amber"><i class="bi bi-exclamation-triangle"></i></div>
+    <div class="card-body-text">
+      <div class="card-value">{{ medium_count }}</div>
+      <div class="card-label">Medium Risk (35%–64%)</div>
+    </div>
+  </div>
+  <div class="summary-card">
+    <div class="card-icon-wrap green"><i class="bi bi-shield-check"></i></div>
+    <div class="card-body-text">
+      <div class="card-value">{{ low_count }}</div>
+      <div class="card-label">Low Risk (&lt; 35%)</div>
+    </div>
+  </div>
+  <div class="summary-card">
+    <div class="card-icon-wrap blue"><i class="bi bi-hourglass-split"></i></div>
+    <div class="card-body-text">
+      <div class="card-value">{{ unassessed_count }}</div>
+      <div class="card-label">Not Yet Assessed</div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Toolbar & Batch Action ────────────────────────────── -->
+<form method="get" class="page-toolbar" id="risk-filter-form">
+  <div class="toolbar-left">
+    <input type="text" name="location" value="{{ location_filter }}" placeholder="Filter by location…"
+           class="filter-input" style="width:180px;" />
+    <select name="status" class="filter-input" onchange="document.getElementById('risk-filter-form').submit()">
+      <option value="">All Project Statuses</option>
+      {% for val, label in status_choices %}
+      <option value="{{ val }}" {% if status_filter == val %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    <select name="risk" class="filter-input" onchange="document.getElementById('risk-filter-form').submit()">
+      <option value="">All Risk Categories</option>
+      {% for val, label in risk_choices %}
+      <option value="{{ val }}" {% if risk_filter == val %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+      <option value="unassessed" {% if risk_filter == 'unassessed' %}selected{% endif %}>Not Assessed</option>
+    </select>
+    <button type="submit" class="btn-outline-sm"><i class="bi bi-funnel"></i> Filter</button>
+    {% if status_filter or location_filter or risk_filter %}
+    <a href="{% url 'analytics:dashboard' %}" class="btn-outline-sm"><i class="bi bi-x"></i> Clear</a>
+    {% endif %}
+  </div>
+</form>
+
+{% if can_predict %}
+<div style="display:flex;justify-content:flex-end;margin-top:-10px;margin-bottom:16px;">
+  <form method="post" action="{% url 'analytics:predict_all' %}">
+    {% csrf_token %}
+    <button type="submit" class="btn-primary-lg">
+      <i class="bi bi-cpu"></i> Run Risk Assessment for All Projects
+    </button>
+  </form>
+</div>
+{% endif %}
+
+<!-- ── Chart + Model Summary Row ─────────────────────────── -->
+<div class="chart-row">
+  <div class="chart-panel">
+    <div class="chart-panel-title">Risk Distribution</div>
+    <div class="chart-container" style="height:220px;">
+      <canvas id="riskDistChart"></canvas>
+    </div>
+  </div>
+
+  <div class="chart-panel">
+    <div class="chart-panel-title">Active ML Model Summary</div>
+    {% if model_metadata %}
+    <div class="detail-row"><span class="detail-key">Selected Model</span><span class="detail-val">{{ model_metadata.selected_model_name }}</span></div>
+    <div class="detail-row"><span class="detail-key">Model Version</span><span class="detail-val">{{ model_metadata.model_version }}</span></div>
+    <div class="detail-row"><span class="detail-key">Training Dataset</span><span class="detail-val">{{ model_metadata.source_info.source_type }} ({{ model_metadata.train_size }} train / {{ model_metadata.test_size }} test)</span></div>
+    {% for key, eval_res in model_metadata.evaluations.items %}
+      {% if key == model_metadata.selected_model_key %}
+      <div class="detail-row"><span class="detail-key">F1-Score / ROC-AUC</span><span class="detail-val">{{ eval_res.f1_score }} / {{ eval_res.roc_auc }}</span></div>
+      <div class="detail-row"><span class="detail-key">Precision / Recall</span><span class="detail-val">{{ eval_res.precision }} / {{ eval_res.recall }}</span></div>
+      {% endif %}
+    {% endfor %}
+    <div style="font-size:11.5px;color:#6b7f90;margin-top:10px;">
+      Thresholds: Low (&lt;35%), Medium (35%–64%), High (&ge;65%). Probability reflects statistical pattern association, not exact delay days.
+    </div>
+    {% else %}
+    <div class="empty-state" style="padding:24px;">
+      <p>Model not trained yet. Run <code>python manage.py train_risk_model</code>.</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- ── High-Risk Projects Table ──────────────────────────── -->
+<div class="data-panel">
+  <div class="data-panel-header">
+    <h2>High-Risk Projects Requiring Immediate Attention</h2>
+    <span style="font-size:12px;color:#DC2626;font-weight:600;">{{ high_risk_rows|length }} project(s)</span>
+  </div>
+  {% if high_risk_rows %}
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>Project ID</th>
+        <th>Project Name</th>
+        <th>Location</th>
+        <th>Delay Probability</th>
+        <th>Top Contributing Factor</th>
+        <th>Last Assessed</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for item in high_risk_rows %}
+      <tr>
+        <td><a href="{% url 'projects:detail' item.project.pk %}" class="project-id-cell">{{ item.project.project_id }}</a></td>
+        <td class="project-name-cell">{{ item.project.project_name }}</td>
+        <td>{{ item.project.location }}</td>
+        <td><span class="status-badge badge-delayed">{{ item.prediction.delay_probability|floatformat:1 }}%</span></td>
+        <td style="font-size:12.5px;">
+          {% if item.prediction.contributing_factors %}
+            {{ item.prediction.contributing_factors.0.factor }}: {{ item.prediction.contributing_factors.0.detail }}
+          {% else %}—{% endif %}
+        </td>
+        <td style="font-size:12px;color:#6b7f90;">{{ item.prediction.predicted_at|date:"d M Y, H:i" }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty-state" style="padding:28px;">
+    <p>No high-risk projects in the current filter view.</p>
+  </div>
+  {% endif %}
+</div>
+
+<!-- ── All Projects Risk Summary Table ───────────────────── -->
+<div class="data-panel">
+  <div class="data-panel-header">
+    <h2>Predicted Risk Summaries ({{ rows|length }})</h2>
+  </div>
+  {% if rows %}
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>Project ID</th>
+        <th>Project Name</th>
+        <th>Location</th>
+        <th>Project Status</th>
+        <th>Risk Category</th>
+        <th>Delay Probability</th>
+        <th>Last Assessed</th>
+        <th style="text-align:right;">Action</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for item in rows %}
+      <tr>
+        <td><a href="{% url 'projects:detail' item.project.pk %}" class="project-id-cell">{{ item.project.project_id }}</a></td>
+        <td class="project-name-cell">{{ item.project.project_name }}</td>
+        <td>{{ item.project.location }}</td>
+        <td><span class="status-badge badge-{{ item.project.project_status|cut:'_' }}">{{ item.project.get_project_status_display }}</span></td>
+        <td>
+          {% if item.prediction %}
+          <span class="status-badge {{ item.prediction.get_risk_badge_class }}">{{ item.prediction.get_risk_category_display }}</span>
+          {% else %}
+          <span class="status-badge badge-on-hold">Not Assessed</span>
+          {% endif %}
+        </td>
+        <td>
+          {% if item.prediction %}
+            <strong>{{ item.prediction.delay_probability|floatformat:1 }}%</strong>
+          {% else %}—{% endif %}
+        </td>
+        <td style="font-size:12px;color:#6b7f90;">
+          {% if item.prediction %}{{ item.prediction.predicted_at|date:"d M Y, H:i" }}{% else %}—{% endif %}
+        </td>
+        <td style="text-align:right;">
+          <a href="{% url 'projects:detail' item.project.pk %}" class="btn-outline-sm">Inspect</a>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty-state"><p>No projects match the selected filters.</p></div>
+  {% endif %}
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+  const ctx = document.getElementById('riskDistChart');
+  if (!ctx) return;
+  new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels: {{ chart_labels_json|safe }},
+      datasets: [{
+        data: {{ chart_counts_json|safe }},
+        backgroundColor: ['#15803D', '#D97706', '#DC2626', '#94A3B8'],
+        borderWidth: 2,
+        borderColor: '#ffffff',
+      }],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      cutout: '65%',
+      plugins: {
+        legend: { position: 'bottom', labels: { font: { size: 12 }, padding: 14, boxWidth: 12 } },
+      },
+    },
+  });
+})();
+</script>
+{% endblock %}

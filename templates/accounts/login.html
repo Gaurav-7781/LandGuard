@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Login — LandGuard{% endblock %}
+
+{% block auth_content %}
+<div class="auth-page">
+  <div class="auth-card">
+
+    <div class="auth-brand">
+      <span class="auth-brand-icon">&#9632;</span>
+      <span class="auth-brand-text">LandGuard</span>
+    </div>
+
+    <h2 class="auth-title">Sign in to your account</h2>
+    <p class="auth-subtitle">Predictive Analytics for Land Acquisition</p>
+
+    {% if messages %}
+    {% for msg in messages %}
+    <div class="alert alert-{{ msg.tags|default:'info' }} py-2 mb-3" style="font-size:13px;">
+      {{ msg }}
+    </div>
+    {% endfor %}
+    {% endif %}
+
+    {% if form.non_field_errors %}
+    <div class="alert alert-danger py-2 mb-3" style="font-size:13px;">
+      {{ form.non_field_errors.0 }}
+    </div>
+    {% endif %}
+
+    <form method="post" novalidate>
+      {% csrf_token %}
+      <div class="mb-3">
+        <label class="form-label" for="{{ form.username.id_for_label }}">Username</label>
+        <input type="text"
+               name="{{ form.username.html_name }}"
+               id="{{ form.username.id_for_label }}"
+               value="{{ form.username.value|default:'' }}"
+               placeholder="Enter your username"
+               autocomplete="username"
+               required autofocus />
+        {% if form.username.errors %}
+        <div class="text-danger mt-1" style="font-size:12px;">{{ form.username.errors.0 }}</div>
+        {% endif %}
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="{{ form.password.id_for_label }}">Password</label>
+        <input type="password"
+               name="{{ form.password.html_name }}"
+               id="{{ form.password.id_for_label }}"
+               placeholder="Enter your password"
+               autocomplete="current-password"
+               required />
+        {% if form.password.errors %}
+        <div class="text-danger mt-1" style="font-size:12px;">{{ form.password.errors.0 }}</div>
+        {% endif %}
+      </div>
+      <button type="submit" class="auth-submit">Sign In</button>
+    </form>
+
+    <div class="auth-footer-link">
+      Don't have an account? <a href="{% url 'accounts:register' %}">Register</a>
+    </div>
+
+  </div>
+</div>
+{% endblock %}

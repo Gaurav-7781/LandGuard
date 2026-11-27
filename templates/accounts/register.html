@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Register — LandGuard{% endblock %}
+
+{% block auth_content %}
+<div class="auth-page">
+  <div class="auth-card auth-card--wide">
+
+    <div class="auth-brand">
+      <span class="auth-brand-icon">&#9632;</span>
+      <span class="auth-brand-text">LandGuard</span>
+    </div>
+
+    <h2 class="auth-title">Create an account</h2>
+    <p class="auth-subtitle">Register to access LandGuard administration</p>
+
+    {% if messages %}
+    {% for msg in messages %}
+    <div class="alert alert-{{ msg.tags|default:'info' }} py-2 mb-3" style="font-size:13px;">
+      {{ msg }}
+    </div>
+    {% endfor %}
+    {% endif %}
+
+    {% if form.non_field_errors %}
+    <div class="alert alert-danger py-2 mb-3" style="font-size:13px;">
+      {{ form.non_field_errors.0 }}
+    </div>
+    {% endif %}
+
+    <form method="post" novalidate>
+      {% csrf_token %}
+      {% for field in form %}
+      <div class="mb-3">
+        <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% if field.errors %}
+        <div class="text-danger mt-1" style="font-size:12px;">{{ field.errors.0 }}</div>
+        {% endif %}
+        {% if field.help_text %}
+        <div class="auth-help-text">{{ field.help_text }}</div>
+        {% endif %}
+      </div>
+      {% endfor %}
+      <button type="submit" class="auth-submit">Create Account</button>
+    </form>
+
+    <div class="auth-footer-link">
+      Already have an account? <a href="{% url 'accounts:login' %}">Sign in</a>
+    </div>
+
+  </div>
+</div>
+{% endblock %}

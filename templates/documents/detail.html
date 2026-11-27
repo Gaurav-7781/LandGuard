@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}{{ doc.title }} — LandGuard{% endblock %}
+{% block page_title %}Document Detail{% endblock %}
+
+{% block content %}
+<div class="page-breadcrumb">
+  <a href="{% url 'documents:list' %}">Documents</a><span>&rsaquo;</span> {{ doc.title }}
+</div>
+
+<div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:18px;flex-wrap:wrap;gap:10px;">
+  <div>
+    <h2 style="font-size:17px;font-weight:700;color:#14243A;margin:0 0 4px;">{{ doc.title }}</h2>
+    <span style="font-size:12px;color:#6b7f90;">{{ doc.get_category_display }}</span>
+    &nbsp;<span class="doc-status-{{ doc.verification_status }}">{{ doc.get_verification_status_display }}</span>
+  </div>
+  <div style="display:flex;gap:8px;">
+    <a href="{% url 'documents:download' doc.pk %}" class="btn-primary-lg"><i class="bi bi-download"></i> Download</a>
+    <a href="{% url 'documents:delete' doc.pk %}" class="btn-outline-sm btn-danger-sm"><i class="bi bi-trash"></i> Delete</a>
+  </div>
+</div>
+
+<div class="detail-grid">
+  <div class="detail-section">
+    <div class="detail-section-title">File Information</div>
+    <div class="detail-row"><span class="detail-key">Filename</span><span class="detail-val">{{ doc.filename }}</span></div>
+    <div class="detail-row"><span class="detail-key">Type</span><span class="detail-val">{{ doc.file_extension }}</span></div>
+    <div class="detail-row"><span class="detail-key">Size</span><span class="detail-val">{{ doc.file_size_kb }} KB</span></div>
+    <div class="detail-row"><span class="detail-key">Uploaded</span><span class="detail-val">{{ doc.uploaded_at|date:"d M Y, H:i" }}</span></div>
+    <div class="detail-row"><span class="detail-key">By</span><span class="detail-val">{{ doc.uploaded_by.username|default:"—" }}</span></div>
+  </div>
+  <div class="detail-section">
+    <div class="detail-section-title">Associated Project</div>
+    <div class="detail-row"><span class="detail-key">Project ID</span><span class="detail-val"><a href="{% url 'projects:detail' doc.project.pk %}" style="color:#2563EB;">{{ doc.project.project_id }}</a></span></div>
+    <div class="detail-row"><span class="detail-key">Project Name</span><span class="detail-val">{{ doc.project.project_name }}</span></div>
+  </div>
+  {% if doc.description %}
+  <div class="detail-section" style="grid-column:1/-1;">
+    <div class="detail-section-title">Description</div>
+    <p style="font-size:13px;color:#263445;margin:0;">{{ doc.description }}</p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

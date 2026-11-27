@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}{{ form_title }} — LandGuard{% endblock %}
+{% block page_title %}{{ form_title }}{% endblock %}
+
+{% block content %}
+<div class="page-breadcrumb">
+  <a href="{% url 'projects:detail' project.pk %}">{{ project.project_id }}</a><span>&rsaquo;</span> {{ form_title }}
+</div>
+
+<div class="form-panel" style="max-width:640px;">
+  {% if messages %}{% for msg in messages %}
+  <div class="alert alert-{{ msg.tags|default:'warning' }} py-2 mb-3" style="font-size:13px;">{{ msg }}</div>
+  {% endfor %}{% endif %}
+
+  <form method="post" novalidate>
+    {% csrf_token %}
+    <div class="form-section-title">Milestone Details</div>
+    <div class="row g-3 mb-4">
+      <div class="col-12">
+        <label class="form-label fw-medium" style="font-size:13px;">{{ form.title.label }}</label>
+        {{ form.title }}{% if form.title.errors %}<div class="text-danger mt-1" style="font-size:12px;">{{ form.title.errors.0 }}</div>{% endif %}
+      </div>
+      <div class="col-md-6">
+        <label class="form-label fw-medium" style="font-size:13px;">{{ form.category.label }}</label>
+        {{ form.category }}
+      </div>
+      <div class="col-md-6">
+        <label class="form-label fw-medium" style="font-size:13px;">{{ form.status.label }}</label>
+        {{ form.status }}
+      </div>
+      <div class="col-md-4">
+        <label class="form-label fw-medium" style="font-size:13px;">{{ form.planned_start_date.label }}</label>
+        {{ form.planned_start_date }}
+      </div>
+      <div class="col-md-4">
+        <label class="form-label fw-medium" style="font-size:13px;">{{ form.planned_completion_date.label }}</label>
+        {{ form.planned_completion_date }}
+      </div>
+      <div class="col-md-4">
+        <label class="form-label fw-medium" style="font-size:13px;">{{ form.actual_completion_date.label }}</label>
+        {{ form.actual_completion_date }}
+      </div>
+      <div class="col-12">
+        <label class="form-label fw-medium" style="font-size:13px;">{{ form.description.label }}</label>
+        {{ form.description }}
+      </div>
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn-primary-lg"><i class="bi bi-check-lg"></i> {{ submit_label }}</button>
+      <a href="{% url 'projects:detail' project.pk %}" class="btn-outline-sm" style="padding:8px 16px;">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Activity Feed — LandGuard{% endblock %}
+{% block page_title %}Activity Feed{% endblock %}
+
+{% block content %}
+<div class="page-breadcrumb">
+  <a href="{% url 'dashboard:index' %}">Dashboard</a><span>&rsaquo;</span> Activity
+</div>
+
+<div class="data-panel">
+  <div class="data-panel-header">
+    <h2>Recent System Activity</h2>
+  </div>
+  {% if logs %}
+  <div class="activity-list" style="padding:10px 20px;">
+    {% for log in logs %}
+    <div class="activity-item">
+      <div class="activity-dot"></div>
+      <div class="activity-body">
+        <span class="activity-action">{{ log.get_action_display }}</span>
+        <span class="activity-desc">{{ log.description }}</span>
+        {% if log.project %}
+        <a href="{% url 'projects:detail' log.project.pk %}" style="font-size:11px;color:#2563EB;margin-left:6px;">
+          {{ log.project.project_id }}
+        </a>
+        {% endif %}
+        <div class="activity-meta">
+          {{ log.user.username|default:"System" }} &middot; {{ log.timestamp|date:"d M Y, H:i" }}
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <i class="bi bi-clock-history"></i>
+    <p>No activity recorded yet.</p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

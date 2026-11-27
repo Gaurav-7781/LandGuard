@@ -1,0 +1,220 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — LandGuard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+
+<!-- ── Summary cards ─────────────────────────────────────── -->
+<div class="summary-cards">
+
+  <div class="summary-card">
+    <div class="card-icon-wrap blue">
+      <i class="bi bi-folder2"></i>
+    </div>
+    <div class="card-body-text">
+      <div class="card-value">{{ total_projects }}</div>
+      <div class="card-label">Total Projects</div>
+    </div>
+  </div>
+
+  <div class="summary-card">
+    <div class="card-icon-wrap green">
+      <i class="bi bi-activity"></i>
+    </div>
+    <div class="card-body-text">
+      <div class="card-value">{{ active_projects }}</div>
+      <div class="card-label">Active Projects</div>
+    </div>
+  </div>
+
+  <div class="summary-card">
+    <div class="card-icon-wrap blue">
+      <i class="bi bi-check2-circle"></i>
+    </div>
+    <div class="card-body-text">
+      <div class="card-value">{{ completed_projects }}</div>
+      <div class="card-label">Completed Projects</div>
+    </div>
+  </div>
+
+  <div class="summary-card">
+    <div class="card-icon-wrap red">
+      <i class="bi bi-exclamation-triangle"></i>
+    </div>
+    <div class="card-body-text">
+      <div class="card-value">{{ attention_projects }}</div>
+      <div class="card-label">Require Attention</div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ── Charts ────────────────────────────────────────────── -->
+<div class="chart-row">
+
+  <!-- Status doughnut -->
+  <div class="chart-panel">
+    <div class="chart-panel-title">Project Status Distribution</div>
+    <div class="chart-container" style="height:220px;">
+      <canvas id="statusChart"></canvas>
+    </div>
+  </div>
+
+  <!-- Monthly bar -->
+  <div class="chart-panel">
+    <div class="chart-panel-title">Monthly Project Activity (last 12 months)</div>
+    <div class="chart-container" style="height:220px;">
+      <canvas id="monthlyChart"></canvas>
+    </div>
+  </div>
+
+</div>
+
+<!-- ── Recent Projects table ─────────────────────────────── -->
+<div class="data-panel">
+  <div class="data-panel-header">
+    <h2>Recent Projects</h2>
+    <a href="{% url 'projects:list' %}" class="btn-outline-sm">
+      <i class="bi bi-arrow-right"></i> View All
+    </a>
+  </div>
+
+  {% if recent_projects %}
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>Project ID</th>
+        <th>Project Name</th>
+        <th>Location</th>
+        <th>Stage</th>
+        <th>Status</th>
+        <th>Start Date</th>
+        <th>Progress</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for proj in recent_projects %}
+      <tr>
+        <td>
+          <a href="{% url 'projects:detail' proj.pk %}" class="project-id-cell">
+            {{ proj.project_id }}
+          </a>
+        </td>
+        <td class="project-name-cell">{{ proj.project_name }}</td>
+        <td>{{ proj.location }}</td>
+        <td>{{ proj.get_current_stage_display }}</td>
+        <td>
+          <span class="status-badge badge-{{ proj.project_status|cut:'_' }}">
+            {{ proj.get_project_status_display }}
+          </span>
+        </td>
+        <td>{{ proj.acquisition_start_date|date:"d M Y" }}</td>
+        <td>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <div class="progress-mini">
+              <div class="progress-mini-bar" style="width:{{ proj.progress_percentage }}%;"></div>
+            </div>
+            <span style="font-size:11px;color:#6b7f90;">{{ proj.progress_percentage }}%</span>
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty-state">
+    <i class="bi bi-folder-x"></i>
+    <p>No projects found. <a href="{% url 'projects:add' %}">Add your first project</a>.</p>
+  </div>
+  {% endif %}
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// ── Data from Django ──────────────────────────────────────────────────────
+const statusLabels = {{ status_labels_json|safe }};
+const statusCounts = {{ status_counts_json|safe }};
+const monthlyLabels = {{ monthly_labels_json|safe }};
+const monthlyCounts = {{ monthly_counts_json|safe }};
+
+const STATUS_COLORS = {
+  'On Track':  '#15803D',
+  'At Risk':   '#D97706',
+  'Delayed':   '#DC2626',
+  'Completed': '#2563EB',
+  'On Hold':   '#94A3B8',
+};
+
+// ── Status doughnut ───────────────────────────────────────────────────────
+(function () {
+  const ctx = document.getElementById('statusChart');
+  if (!ctx) return;
+  new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels: statusLabels,
+      datasets: [{
+        data: statusCounts,
+        backgroundColor: statusLabels.map(l => STATUS_COLORS[l] || '#94A3B8'),
+        borderWidth: 2,
+        borderColor: '#ffffff',
+        hoverOffset: 4,
+      }],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      cutout: '65%',
+      plugins: {
+        legend: {
+          position: 'bottom',
+          labels: { font: { size: 12 }, padding: 14, boxWidth: 12 },
+        },
+        tooltip: { callbacks: { label: (c) => ` ${c.label}: ${c.parsed}` } },
+      },
+    },
+  });
+})();
+
+// ── Monthly bar chart ─────────────────────────────────────────────────────
+(function () {
+  const ctx = document.getElementById('monthlyChart');
+  if (!ctx) return;
+  new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: monthlyLabels.length ? monthlyLabels : ['No data'],
+      datasets: [{
+        label: 'Projects Started',
+        data: monthlyCounts.length ? monthlyCounts : [0],
+        backgroundColor: '#2563EB',
+        borderRadius: 4,
+        borderSkipped: false,
+        maxBarThickness: 36,
+      }],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: (c) => ` ${c.parsed.y} project(s)` } },
+      },
+      scales: {
+        x: {
+          grid: { display: false },
+          ticks: { font: { size: 11 } },
+        },
+        y: {
+          beginAtZero: true,
+          ticks: { stepSize: 1, font: { size: 11 } },
+          grid: { color: '#F0F3F7' },
+        },
+      },
+    },
+  });
+})();
+</script>
+{% endblock %}
