@@ -43,17 +43,17 @@ def index(request):
     status_counts = [s['count'] for s in status_data]
 
     # ── Monthly project starts (bar chart — last 12 months) ───────────────────
-    twelve_months_ago = timezone.now().replace(day=1) - timezone.timedelta(days=365)
+    twelve_months_ago = (timezone.now().replace(day=1) - timezone.timedelta(days=365)).date()
     monthly_data = (
         projects
         .filter(acquisition_start_date__gte=twelve_months_ago)
-        .extra(select={'month': "strftime('%%Y-%%m', acquisition_start_date)"})
+        .annotate(month=TruncMonth('acquisition_start_date'))
         .values('month')
         .annotate(count=Count('id'))
         .order_by('month')
     )
-    monthly_labels = [m['month'] for m in monthly_data]
-    monthly_counts = [m['count'] for m in monthly_data]
+    monthly_labels = [m['month'].strftime('%Y-%m') for m in monthly_data if m['month']]
+    monthly_counts = [m['count'] for m in monthly_data if m['month']]
 
     context = {
         'total_projects':      total_projects,
